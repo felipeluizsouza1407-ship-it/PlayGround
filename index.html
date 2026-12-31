@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+  <title>Coin Leap</title>
+  <style>
+    :html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#5c94fc;font-family:Arial,sans-serif;touch-action:none}
+    body{overscroll-behavior:none}
+    canvas{display:block;width:100vw;height:100vh}
+    .hud{position:fixed;z-index:5;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:22px;align-items:center;color:white;font-weight:900;font-size:20px;text-shadow:3px 3px 0 #25314d;pointer-events:none}
+    .pill{height:42px;display:flex;align-items:center;gap:8px;background:rgba(35,48,82,.72);border:3px solid rgba(255,255,255,.78);border-radius:22px;padding:0 14px;box-shadow:0 4px 0 rgba(0,0,0,.16)}
+    .coin-dot{width:18px;height:26px;border-radius:50%;background:#ffd83d;border:3px solid #fff0;box-shadow:inset 0 0 0 3px #f89a18,2px 2px 0 #9a5c20}
+    .controls{position:fixed;z-index:6;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:none;justify-content:space-between;padding:0 18px;pointer-events:none}
+    .move-set{display:flex;gap:10px}.control{pointer-events:auto;width:68px;height:68px;border-radius:22px;border:3px solid rgba(255,255,255,.85);background:rgba(35,48,82,.62);color:white;font-size:32px;font-weight:900;box-shadow:0 5px 0 rgba(0,0,0,.22);display:grid;place-items:center;user-select:none;-webkit-user-select:none}.control:active,.control.active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.22);background:rgba(255,120,60,.88)}
+    .jump{width:82px;border-radius:50%;background:rgba(232,74,42,.72)}
+    @media(pointer:coarse),(max-width:900px){.controls{display:flex}.hud{font-size:17px;gap:8px}.pill{height:38px;padding:0 10px}}
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="pill"><span class="coin-dot"></span><span id="coins">0</span></div>
+    <div class="pill">JUMP <span id="level">1</span></div>
+  </div>
+  <canvas id="game"></canvas>
+  <div class="controls">
+    <div class="move-set"><div class="control" id="left">◀</div><div class="control" id="right">▶</div></div>
+    <div class="control jump" id="jump">▲</div>
+  </div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,scale=1,groundY;
+const keys={},coins=[];let player,score=0,time=0,cameraX=0,won=false,shake=0;
+const platforms=[
+ {x:-120,y:0,w:520,h:90},{x:520,y:-80,w:180,h:30},{x:760,y:-150,w:220,h:30},
+ {x:1050,y:-90,w:260,h:30},{x:1380,y:-190,w:220,h:30},{x:1660,y:-120,w:280,h:30},
+ {x:2010,y:-230,w:220,h:30},{x:2290,y:-130,w:260,h:30},{x:2620,y:-210,w:200,h:30},
+ {x:2900,y:-110,w:350,h:30},{x:3320,y:-220,w:220,h:30},{x:3610,y:-300,w:230,h:30},
+ {x:3910,y:-180,w:260,h:30},{x:4240,y:-260,w:220,h:30},{x:4540,y:-170,w:420,h:90}
+];
+function resize(){W=innerWidth;H=innerHeight;scale=Math.max(.75,Math.min(1.25,H/720));groundY=H-120*scale;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+function reset(){player={x:120,y:groundY-48*scale,vx:0,vy:0,w:34*scale,h:48*scale,on:false,inv:0};score=0;cameraX=0;won=false;coins.length=0;[[590,-130],[830,-200],[1030,-260],[1120,-140],[1460,-240],[1740,-170],[2080,-280],[2380,-180],[2670,-260],[3050,-160],[3380,-270],[3670,-350],[3980,-230],[4300,-310],[4620,-240],[4780,-240]].forEach(c=>coins.push({x:c[0],y:groundY+c[1]*scale,taken:false,pulse:Math.random()*6.28}))}
+function rectsOverlap(a,b){return a.x<a.x+b.w+a.w&&a.x+a.w>b.x&&a.y<a.y+b.h+a.h&&a.y+a.h>b.y}
+function update(dt){dt=Math.min(dt,.032);time+=dt;if(won)return;
+ const left=keys.ArrowLeft||keys.KeyA||keys.left,right=keys.ArrowRight||keys.KeyD||keys.right,jump=keys.ArrowUp||keys.KeyW||keys.Space||keys.jump;
+ if(left)player.vx-=1300*scale*dt;if(right)player.vx+=1300*scale*dt;player.vx*=Math.pow(.002,dt);player.vx=Math.max(-330*scale,Math.min(330*scale,player.vx));
+ if(jump&&player.on){const extra=Math.min(score,12);player.vy=-(660+extra*24)*scale;player.on=false;keys.jump=false}
+ player.vy+=1500*scale*dt;player.x+=player.vx*dt;player.y+=player.vy*dt;
+ player.on=false;
+ for(const p of platforms){const px=cameraWorld(p.x),py=p.y?groundY+p.y*scale:groundY, pw=p.w*scale,ph=p.h*scale;if(player.x+player.w>px&&player.x<px+pw&&player.y+player.h>=py&&player.y+player.h-py<26*scale&&player.vy>=0){player.y=py-player.h;player.vy=0;player.on=true}}
+ if(player.y>H+100){player.x=Math.max(100,cameraX+100);player.y=groundY-100*scale;player.vy=0;player.vx=0;score=Math.max(0,score-2);shake=10}
+ const sx=cameraX,ex=sx+W;
+ for(const c of coins){if(c.taken)continue;const cx=c.x*scale-cameraX,cy=c.y;const dx=player.x+player.w/2-cx,dy=player.y+player.h/2-cy;if(dx*dx+dy*dy<42*scale*42*scale){c.taken=true;score++;shake=3}}
+ cameraX+=(player.x-W*.38-cameraX)*Math.min(1,dt*3.4);cameraX=Math.max(0,cameraX);
+ if(player.x>4860*scale-cameraX+40)won=true;
+ if(player.inv>0)player.inv-=dt;if(shake>0)shake-=dt*30}
+function worldX(x){return x*scale-cameraX}
+function drawCloud(x,y,s){ctx.fillStyle='#f8fbff';ctx.beginPath();ctx.arc(x,y,18*s,0,7);ctx.arc(x+20*s,y-8*s,22*s,0,7);ctx.arc(x+43*s,y,20*s,0,7);ctx.rect(x-2*s,y,47*s,18*s);ctx.fill()}
+function coin(c){if(c.taken)return;const x=c.x*scale-cameraX,y=c.y+Math.sin(time*4+c.pulse)*5*scale;if(x<-30||x>W+30)return;const w=(10+Math.abs(Math.sin(time*5+c.pulse))*7)*scale;ctx.save();ctx.translate(x,y);ctx.fillStyle='#fff4a6';ctx.beginPath();ctx.ellipse(0,0,w,16*scale,0,0,7);ctx.fill();ctx.strokeStyle='#f29b18';ctx.lineWidth=4*scale;ctx.stroke();ctx.strokeStyle='#ffe65a';ctx.lineWidth=2*scale;ctx.beginPath();ctx.moveTo(-2*scale,-9*scale);ctx.lineTo(-2*scale,9*scale);ctx.stroke();ctx.restore()}
+function draw(){ctx.save();ctx.translate(shake? (Math.random()-0.5)*shake:0,shake? (Math.random()-0.5)*shake:0);
+ctx.fillStyle='#63a5ed';ctx.fillRect(0,0,W,H);ctx.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<5;i++)drawCloud(((i*330-cameraX*.18)%1500+100),100+(i%3)*55,1);
+ctx.fillStyle='#78c850';ctx.beginPath();ctx.moveTo(-100,H);ctx.lineTo(-100,groundY-80*scale);for(let i=-1;i<16;i++){const x=i*260-cameraX*.35+250;ctx.quadraticCurveTo(x,groundY-180*scale,x+130,groundY-80*scale)}ctx.lineTo(W+100,H);ctx.fill();
+ctx.fillStyle='#62a6df';ctx.fillRect(0,groundY,W,H-groundY);
+for(const p of platforms){const x=p.x*scale-cameraX,y=p.y?groundY+p.y*scale:groundY,w=p.w*scale,h=p.h*scale;if(x>W+80||x+w<-80)continue;ctx.fillStyle='#9b5a28';ctx.fillRect(x,y,w,h);ctx.fillStyle='#55ad38';ctx.fillRect(x,y,w,14*scale);ctx.fillStyle='#79cf48';ctx.fillRect(x,y,w,5*scale);ctx.fillStyle='rgba(86,55,25,.25)';for(let bx=x+18*scale;bx<x+w;bx+=32*scale)ctx.fillRect(bx,y+14*scale,3*scale,h-14*scale)}
+for(const c of coins)coin(c);
+// goal flag
+const flagX=4700*scale-cameraX;if(flagX>-30&&flagX<W+40){ctx.fillStyle='#f2f2f2';ctx.fillRect(flagX,groundY-170*scale,8*scale,170*scale);ctx.fillStyle='#ef5b43';ctx.beginPath();ctx.moveTo(flagX+8*scale,groundY-165*scale);ctx.lineTo(flagX+82*scale,groundY-142*scale);ctx.lineTo(flagX+8*scale,groundY-119*scale);ctx.fill()}
+// mario-inspired hero
+const px=player.x,py=player.y;ctx.save();ctx.translate(px+player.w/2,py+player.h/2);if(player.vx<-.5)ctx.scale(-1,1);ctx.fillStyle='#6a3420';ctx.fillRect(-16*scale,-26*scale,32*scale,8*scale);ctx.fillStyle='#f04b38';ctx.fillRect(-20*scale,-20*scale,40*scale,14*scale);ctx.fillStyle='#ffd19a';ctx.fillRect(-12*scale,-8*scale,24*scale,20*scale);ctx.fillStyle='#f04b38';ctx.fillRect(-17*scale,10*scale,34*scale,18*scale);ctx.fillStyle='#3b66b5';ctx.fillRect(-12*scale,12*scale,24*scale,16*scale);ctx.fillStyle='#f04b38';ctx.fillRect(-16*scale,-20*scale,32*scale,12*scale);ctx.fillStyle='#ffd19a';ctx.beginPath();ctx.arc(8*scale,-12*scale,6*scale,0,7);ctx.fill();ctx.fillStyle='#2a241f';ctx.fillRect(6*scale,-15*scale,3*scale,7*scale);ctx.fillStyle='#5c351f';ctx.fillRect(-18*scale,24*scale,14*scale,8*scale);ctx.fillRect(4*scale,24*scale,14*scale,8*scale);ctx.restore();
+if(won){ctx.fillStyle='rgba(30,38,78,.72)';ctx.fillRect(0,0,W,H);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='900 '+(48*scale)+'px Arial';ctx.fillText('YOU MADE IT!',W/2,H/2-35*scale);ctx.font='900 '+(22*scale)+'px Arial';ctx.fillText(score+' COINS • JUMP POWER '+(1+Math.min(score,12)),W/2,H/2+15*scale);ctx.fillStyle='#ffd83d';ctx.fillRect(W/2-90*scale,H/2+55*scale,180*scale,54*scale);ctx.fillStyle='#513621';ctx.fillText('PLAY AGAIN',W/2,H/2+91*scale)}
+ctx.restore();document.getElementById('coins').textContent=score;document.getElementById('level').textContent=1+Math.min(score,12)}
+function loop(t){if(!loop.last)loop.last=t;const dt=(t-loop.last)/1000;loop.last=t;update(dt);draw();requestAnimationFrame(loop)}
+addEventListener('resize',()=>{resize();groundY=H-120*scale});addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(won&&(e.code==='Enter'||e.code==='Space'))reset()});addEventListener('keyup',e=>keys[e.code]=false);
+canvas.addEventListener('pointerdown',()=>{if(won)reset()});
+function bind(id,key){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventeDefault?.();e.preventDefault();el.setPointerCapture?.(e.pointerId);keys[key]=true;el.classList.add('active')});el.addEventListener('pointerup',()=>{keys[key]=false;el.classList.remove('active')});el.addEventListener('pointercancel',()=>{keys[key]=false;el.classList.remove('active')});el.addEventListener('pointerleave',()=>{keys[key]=false;el.classList.remove('active')})}
+bind('left','left');bind('right','right');bind('jump','jump');resize();reset();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
