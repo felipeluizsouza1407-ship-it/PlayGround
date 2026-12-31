@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#080b0c">
+  <title>DEAD SECTOR — treino de combate</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="game-shell" id="gameShell">
+    <div id="viewport" aria-label="Visão do corredor"></div>
+    <div class="vignette"></div>
+    <div class="scanlines"></div>
+
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Dead Sector">
+        <span class="brand-mark"><i></i><i></i><i></i></span>
+        <span class="brand-name">DEAD<span>SECTOR</span></span>
+      </a>
+      <div class="mission-tag"><span class="live-dot"></span><span>SIMULAÇÃO DE COMBATE</span><b>•</b><span>SETOR 07</span></div>
+      <div class="top-right"><span class="fps"><i></i><b id="fps">60</b> FPS</span><button class="icon-button" id="soundToggle" aria-label="Alternar áudio" title="Alternar áudio">♫</button></div>
+    </header>
+
+    <section class="mission-hud" aria-label="Status da missão">
+      <div class="hud-block wave-block"><span class="eyebrow">ONDA</span><strong id="wave">01</strong><span class="wave-status"><i></i> EM ANDAMENTO</span></div>
+      <div class="hud-block objective"><span class="eyebrow">OBJETIVO</span><strong><span id="remaining">03</span><small> ALVOS RESTANTES</small></strong><div class="progress-track"><i id="progress"></i></div></div>
+      <div class="hud-block timer-block"><span class="eyebrow">TEMPO RESTANTE</span><strong id="timer">00:45</strong><span class="timer-line"><i></i> EXTRAÇÃO EM BREVE</span></div>
+    </section>
+
+    <div class="location"><span class="location-cross">⌖</span><span><b>COMPLEXO INDUSTRIAL</b><small>ALA DE MANUTENÇÃO / NÍVEL −02</small></span></div>
+    <div class="direction"><span>N</span><i></i><span>—</span><i class="active"></i><span>E</span></div>
+
+    <div class="crosshair" id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+    <div class="hit-marker" id="hitMarker">×</div>
+    <div class="toast" id="toast"></div>
+
+    <div class="bottom-hud">
+      <div class="health-panel"><div class="health-icon">+</div><div class="health-data"><span>INTEGRIDADE</span><b><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></b></div><strong id="health">100</strong></div>
+      <div class="control-hint" id="controlHint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVER</span><em>·</em><kbd>␣</kbd><span>DISPARAR</span></div>
+      <div class="ammo-panel"><div class="weapon-meta"><span>ARMA PRINCIPAL</span><b>VX-9 <i>///</i> PULSE</b></div><div class="ammo-count"><strong id="ammo">12</strong><span>/ 048</span></div><div class="ammo-caption"><i></i> CARREGADOR <span id="reloadHint">R RECARREGAR</span></div></div>
+    </div>
+
+    <div class="touch-controls" id="touchControls">
+      <div class="joystick" id="joystick"><div class="joy-ring"><span class="joy-knob" id="joyKnob"></span></div><span class="joy-label">MOVER</span></div>
+      <div class="touch-right"><div class="look-label">DESLIZE PARA MIRAR</div><button class="touch-reload" id="touchReload" aria-label="Recarregar">↻</button><button class="touch-fire" id="touchFire" aria-label="Atirar"><span class="fire-icon">⌁</span><b>ATIRAR</b></button></div>
+    </div>
+
+    <div class="start-screen" id="startScreen">
+      <div class="intro-card">
+        <div class="card-top"><span class="classification"><i></i> ACESSO RESTRITO</span><span class="card-index">TREINO 01 <b>///</b></span></div>
+        <div class="intro-content">
+          <div class="pretitle"><span></span> PROTOCOLO DE COMBATE <span></span></div>
+          <h1>O SETOR<br><em>ESTÁ PERDIDO.</em></h1>
+          <p>Alvos hostis detectados no complexo.<br>Neutralize todos antes que o tempo acabe.</p>
+          <div class="briefing-stats"><div><span>AMEAÇA</span><b><i class="threat-dots">●●●</i> ELEVADA</b></div><div><span>CARREGADOR</span><b>12 <i>/ 048</i></b></div><div><span>OPERAÇÃO</span><b>EXTERMINAR</b></div></div>
+          <button class="start-button" id="startButton"><span>INICIAR OPERAÇÃO</span><b>↗</b></button>
+          <div class="start-foot"><span>W A S D <i>PARA MOVER</i></span><span>MOUSE <i>PARA MIRAR</i></span><span>CLIQUE <i>PARA ATIRAR</i></span></div>
+        </div>
+        <div class="card-bottom"><span>DS-07 / SIM V.2.4.1</span><span>SEGURANÇA <b>DESATIVADA</b></span></div>
+      </div>
+      <div class="corner-note"><span class="note-mark">!</span><span><b>AVISO DE SEGURANÇA</b><br>Simulação de combate letal.<br>Proceda com cautela.</span></div>
+    </div>
+
+    <div class="result-screen hidden" id="resultScreen"><div class="result-card"><span class="pretitle"><span></span> RELATÓRIO DA OPERAÇÃO <span></span></span><h2 id="resultTitle">SETOR<br><em>NEUTRALIZADO.</em></h2><p id="resultCopy">Todos os alvos foram eliminados.</p><div class="result-score"><span>PONTUAÇÃO</span><strong id="finalScore">0000</strong></div><button class="start-button" id="continueButton"><span>PRÓXIMA ONDA</span><b>↗</b></button></div></div>
+
+    <div class="mobile-tip" id="mobileTip">ANALÓGICO PARA MOVER <span>·</span> ARRASTE PARA MIRAR</div>
+  </main>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
