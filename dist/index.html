@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>NEON RUSH</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <style>
+    *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#060713;font-family:Arial,system-ui,sans-serif;color:white}
+    canvas{display:block;width:100%;height:100%}
+    #hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:22px;left:28px;right:28px;display:flex;justify-content:space-between;align-items:flex-start}
+    .brand{font-size:13px;font-weight:900;letter-spacing:5px;text-shadow:0 0 18px #ff6b00}.brand b{color:#ff5b1a}.score{text-align:right}.score small{display:block;color:#9ba4b4;font-weight:bold;letter-spacing:3px}.score strong{font-size:42px;font-style:italic;text-shadow:0 3px 14px #000}
+    #speed{position:absolute;left:32px;bottom:30px;width:170px}.speedbox{display:flex;align-items:flex-end;gap:8px}.speedbox strong{font-size:52px;font-style:italic}.speedbox span{font-size:12px;color:#aab2c1;margin-bottom:9px}.bar{height:5px;background:#242938;margin-top:-4px;transform:skew(-20deg)}#fill{height:100%;width:20%;background:linear-gradient(90deg,#28e6ff,#ff9d20,#ff2855);box-shadow:0 0 12px #ff5b1a}
+    #nitro{position:absolute;right:32px;bottom:36px;text-align:right}.nitroLabel{font-size:11px;font-weight:bold;letter-spacing:3px;color:#dce4ef}.nitroTrack{width:150px;height:8px;margin-top:8px;border:1px solid #4b566b;transform:skew(-15deg)}#nitroFill{height:100%;width:100%;background:#29d9ff;box-shadow:0 0 14px #29d9ff}
+    #panel{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 60%,rgba(24,28,57,.15),rgba(3,4,12,.88));pointer-events:auto}.card{text-align:center}.eyebrow{font-size:12px;font-weight:bold;letter-spacing:8px;color:#ff6c21}.card h1{font-size:clamp(54px,10vw,120px);line-height:.82;margin:14px 0 18px;font-style:italic;letter-spacing:-7px;text-transform:uppercase;text-shadow:0 8px 40px rgba(0,0,0,.8)}.card h1 em{display:block;font-style:normal;color:transparent;-webkit-text-stroke:2px #fff}.card p{color:#adb4c4;font-size:13px;margin:0 0 28px}.card button{border:0;color:white;background:linear-gradient(135deg,#ff6a1b,#e32f25);padding:18px 42px;font-weight:900;font-style:italic;letter-spacing:2px;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);cursor:pointer;box-shadow:0 12px 35px rgba(255,74,24,.25)}
+    #count{position:absolute;inset:0;display:none;place-items:center;font-size:110px;font-weight:900;font-style:italic;text-shadow:0 0 30px #ff5b1a}
+    #mobile{display:none;position:absolute;inset:0;pointer-events:none}.control{position:absolute;bottom:20px;width:78px;height:78px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(10,14,28,.45);color:white;font-size:28px;pointer-events:auto;display:grid;place-items:center;user-select:none}.left{left:18px}.right{left:106px}.boost{right:18px;border-color:rgba(41,217,255,.5);color:#29d9ff}
+    @media(max-width:800px){.top{top:16px;left:16px;right:16px}.brand{font-size:10px}.score strong{font-size:30px}#speed{left:16px;bottom:112px}#nitro{right:16px;bottom:112px}.speedbox strong{font-size:38px}#mobile{display:block}.card h1{letter-spacing:-4px}.card p{padding:0 20px}}
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div class="top"><div class="brand">NIGHT<b>SHIFT</b><br>/// CIRCUIT 07</div><div class="score"><small>DISTANCE</small><strong id="score">0000</strong></div></div>
+    <div id="speed"><div class="speedbox"><strong id="speedNum">000</strong><span>KM/H</span></div><div class="bar"><div id="fill"></div></div></div>
+    <div id="nitro"><div class="nitroLabel">NITRO</div><div class="nitroTrack"><div id="nitroFill"></div></div></div>
+    <div id="panel"><div class="card"><div class="eyebrow">TOKYO // NIGHT</div><h1>Neon <em>Rush</em></h1><p>Desvie do trânsito · Colete nitro · Entre na zona</p><button id="start">START ENGINE</button></div></div>
+    <div id="count"></div>
+    <div id="mobile"><button class="control left" id="left">‹</button><button class="control right" id="right">›</button><button class="control boost" id="boost">⚡</button></div>
+  </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const canvas=document.getElementById('game'), scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x070913,.018);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,500),renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+scene.add(new THREE.HemisphereLight(0x7888ff,0x17101d,1.1));const sun=new THREE.DirectionalLight(0xffffff,1.2);sun.position.set(-8,18,12);sun.castShadow=true;scene.add(sun);camera.position.set(0,5.2,10);camera.lookAt(0,1,-8);
+const city=new THREE.Group();scene.add(city);function mat(c,e=0){return new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:e,roughness:.55,metalness:.15})}
+// road
+const road=new THREE.Mesh(new THREE.PlaneGeometry(12,600),mat(0x171923));road.rotation.x=-Math.PI/2;road.position.z=-220;road.receiveShadow=true;scene.add(road);
+for(let i=-4;i<=4;i+=2){const line=new THREE.Mesh(new THREE.BoxGeometry(.08,.015,4),mat(0xdce1ee));line.position.set(i,.012,-10);line.userData.line=true;scene.add(line)}
+const edgeMat=new THREE.MeshBasicMaterial({color:0xff3b78});for(const x of [-6.15,6.15]){const edge=new THREE.Mesh(new THREE.BoxGeometry(.09,.06,600),edgeMat);edge.position.set(x,.05,-220);scene.add(edge)}
+// buildings
+function building(x,z){const h=8+Math.random()*18,w=3+Math.random()*4,d=3+Math.random()*5;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(0x101526));b.position.set(x,h/2,z);b.castShadow=true;b.receiveShadow=true;city.add(b);const strip=new THREE.Mesh(new THREE.BoxGeometry(.04,h*.7,.04),new THREE.MeshBasicMaterial({color:Math.random()>.5?0x32aaff:0xff3d96}));strip.position.set(x+(w*.51),h*.52,z+.01);city.add(strip)}
+for(let z=-200;z<25;z+=12){building(-10-Math.random()*5,z);building(10+Math.random()*5,z)}
+// car
+const car=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(2.1,.55,4.2),mat(0xc92736,0.12));body.position.y=.72;body.castShadow=true;car.add(body);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.65,.58,2.15),mat(0x101827,.05));cabin.position.set(0,1.25,-.15);cabin.rotation.x=-.08;cabin.castShadow=true;car.add(cabin);const glass=new THREE.Mesh(new THREE.BoxGeometry(1.68,.52,1.6),mat(0x17283d,.18));glass.position.set(0,1.28,-.12);car.add(glass);for(const x of [-.95,.95])for(const z of [-1.25,1.25]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,18),mat(0x08090b));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.43,z);wheel.castShadow=true;car.add(wheel)}for(const x of [-.65,.65]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.12,.04),new THREE.MeshBasicMaterial({color:0xff3d24}));lamp.position.set(x,.72,2.12);car.add(lamp)}const beam=new THREE.Mesh(new THREE.PlaneGeometry(2.7,9),new THREE.MeshBasicMaterial({color:0xb9caff,transparent:true,opacity:.09,side:THREE.DoubleSide,depthWrite:false}));beam.rotation.x=-Math.PI/2;beam.position.set(0,.03,6);car.add(beam);car.position.z=4;scene.add(car);
+// stars
+const starsGeo=new THREE.BufferGeometry(),pos=[];for(let i=0;i<300;i++)pos.push((Math.random()-0.5)*160,15+Math.random()*40,-Math.random()*220);starsGeo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));scene.add(new THREE.Points(starsGeo,new THREE.PointsMaterial({color:0xaac2ff,size:.18})));
+let enemies=[],coins=[],running=false,score=0,speed=145,targetX=0,nitro=100,boost=false,last=performance.now(),spawnTimer=0,coinTimer=0;
+function enemy(){const e=new THREE.Group(),col=[0x1d77ba,0xf1b82d,0x4b56a8,0xdddddd][Math.floor(Math.random()*4)];const b=new THREE.Mesh(new THREE.BoxGeometry(2,.55,4),mat(col,.05));b.position.y=.72;b.castShadow=true;e.add(b);const c=new THREE.Mesh(new THREE.BoxGeometry(1.55,.55,2),mat(0x111827));c.position.set(0,1.25,-.1);e.add(c);for(const x of [-.8,.8])for(const z of [-1.25,1.25]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.25,14),mat(0x090a0c));w.rotation.z=Math.PI/2;w.position.set(x,.42,z);e.add(w)}e.position.set([-4,0,4][Math.floor(Math.random()*3)],0,-70-Math.random()*30);scene.add(e);enemies.push(e)}
+function coin(){const g=new THREE.Group();const c=new THREE.Mesh(new THREE.OctahedronGeometry(.55),new THREE.MeshBasicMaterial({color:0x29d9ff,wireframe:true}));g.add(c);g.position.set([-4,0,4][Math.floor(Math.random()*3)],1,-65-Math.random()*40);scene.add(g);coins.push(g)}
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' ')boost=true;if(e.key==='Enter'&&!running)start()});addEventListener('keyup',e=>{keys[e.key.toLower]='';if(e.key===' '||e.key.toLowerCase()==='shift')boost=false});
+for(const [id,v] of [['left',-1],['right',1]]){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventTarget;keys[id]=true});el.addEventListener('pointerup',()=>keys[id]=false)}document.getElementById('boost').addEventListener('pointerdown',()=>boost=true);document.getElementById('boost').addEventListener('pointerup',()=>boost=false);
+function start(){document.getElementById('panel').style.display='none';const count=document.getElementById('count');count.style.display='grid';let n=3;count.textContent=n;const t=setInterval(()=>{n--;count.textContent=n>0?n:'GO';if(n<0){clearInterval(t);count.style.display='none';running=true;score=0;speed=145;nitro=100;enemies.forEach(e=>scene.remove(e));enemies=[];coins.forEach(c=>scene.remove(c));coins=[]}},650)}document.getElementById('start').onclick=start;
+function reset(){running=false;document.querySelector('.eyebrow').textContent='WRECKED // '+Math.floor(score)+'M';document.querySelector('.card h1').innerHTML='Crash <em>out</em>';document.querySelector('.card p').textContent='Distância: '+Math.floor(score)+' metros';document.querySelector('button').textContent='TRY AGAIN';document.getElementById('panel').style.display='grid'}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.035);last=now;if(running){if(keys.arrowleft||keys.a||keys.left)targetX-=7*dt;if(keys.arrowright||keys.d||keys.right)targetX+=7*dt;targetX=Math.max(-4,Math.min(4,targetX));car.position.x+=(targetX-car.position.x)*Math.min(1,dt*8);const wantsBoost=boost&&nitro>2;if(wantsBoost){nitro-=28*dt;speed+=(238-speed)*dt}else{nitro=Math.min(100,nitro+5*dt);speed+=(145-speed)*dt}score+=speed*dt*.035;spawnTimer-=dt;if(spawnTimer<=0){enemy();spawnTimer=.65+Math.random()*1.15}coinTimer-=dt;if(coinTimer<=0){coin();coinTimer=.8+Math.random()*1.8}scene.fog.density=wantsBoost?.012:.018;camera.position.x+=(car.position.x*.18-camera.position.x)*dt*3}
+// move world
+const move=running?(speed*dt*.48):dt*2;for(const o of scene.children){if(o.userData.line)o.position.z+=move;if(o.userData.line&&o.position.z>12)o.position.z-=40}for(const e of enemies){e.position.z+=move;if(e.position.z>12){scene.remove(e);e.dead=true}}enemies=enemies.filter(e=>!e.dead);for(const c of coins){c.position.z+=move;c.rotation.y+=dt*4;if(c.position.z>12){scene.remove(c);c.dead=true}}coins=coins.filter(c=>!c.dead);
+if(running){for(const e of enemies)if(Math.abs(e.position.z-car.position.z)<2&&Math.abs(e.position.x-car.position.x)<1.7)reset();for(const c of coins)if(Math.abs(c.position.z-car.position.z)<1.8&&Math.abs(c.position.x-car.position.x)<1.5){nitro=Math.min(100,nitro+18);score+=25;scene.remove(c);c.dead=true}}
+document.getElementById('score').textContent=String(Math.floor(score)).padStart(4,'0');document.getElementById('speedNum').textContent=String(Math.floor(speed)).padStart(3,'0');document.getElementById('fill').style.width=Math.min(100,speed/238*100)+'%';document.getElementById('nitroFill').style.width=nitro+'%';renderer.render(scene,camera)}requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
